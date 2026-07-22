@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="学习工作台">
+<meta name="theme-color" content="#EDEEE4">
+<meta name="application-name" content="学习工作台">
+<link rel="manifest" href="manifest.json">
+<title>学习工作台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDEEE4;
+    --card:#FFFDF8;
+    --ink:#2B3A4A;
+    --ink-soft:#5B6B78;
+    --tape-coral:#E8998D;
+    --tape-teal:#7FA99B;
+    --tape-mustard:#E3B23C;
+    --tape-lav:#A9A0C8;
+    --line:#D9D6C8;
+    --shadow: 0 10px 22px -14px rgba(43,58,74,0.30), 0 2px 6px -2px rgba(43,58,74,0.12);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 1px 1px, rgba(43,58,74,0.06) 1px, transparent 1.6px) 0 0/22px 22px,
+      var(--paper);
+    font-family:'Noto Sans SC', sans-serif;
+    color:var(--ink);
+    padding:18px 16px 60px;
+    min-height:100vh;
+  }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+  #app{ max-width:480px; margin:0 auto; }
+
+  /* PWA install banner */
+  .pwa-banner{
+    background:var(--tape-teal); color:white; padding:10px 16px; border-radius:12px;
+    margin-bottom:14px; display:flex; align-items:center; justify-content:space-between;
+    font-size:13px; gap:8px; animation:slideDown .3s ease;
+  }
+  .pwa-banner button{
+    background:white; color:var(--tape-teal); border:none; border-radius:8px;
+    padding:6px 14px; font-weight:600; font-size:13px; cursor:pointer; font-family:inherit;
+  }
+  .pwa-banner .pwa-close{ background:transparent; color:white; font-size:18px; padding:0 4px; cursor:pointer; }
+  @keyframes slideDown{ from{transform:translateY(-20px);opacity:0;} to{transform:translateY(0);opacity:1;} }
+
+  /* topbar */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    margin:0 0 16px; padding-bottom:12px; border-bottom:1px solid var(--line);
+  }
+  .topbar .back{ font-size:20px; cursor:pointer; padding:2px 8px; color:var(--ink); }
+  .topbar-title{ font-weight:700; font-size:16.5px; text-align:center; flex:1; }
+  .topbar.home .topbar-title{ font-size:22px; text-align:left; }
+
+  /* home cards */
+  .home-card{
+    padding:20px; border-radius:20px; margin-bottom:14px;
+    box-shadow:var(--shadow); cursor:pointer; position:relative;
+  }
+  .home-card:active{ transform:scale(0.985); }
+  .home-card .icon-box{
+    width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,0.55);
+    display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:14px;
+  }
+  .home-card .tag{
+    position:absolute; top:20px; right:20px; background:rgba(255,255,255,0.7);
+    padding:4px 12px; border-radius:20px; font-size:11px; color:var(--ink-soft);
+  }
+  .home-card h2{ font-size:21px; margin:0 0 4px; }
+  .home-card p{ margin:0; font-size:13px; color:var(--ink-soft); }
+
+  /* generic card */
+  .card{ background:var(--card); border-radius:14px; padding:16px; box-shadow:var(--shadow); }
+  .eyebrow{ font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:1.5px; margin-bottom:6px; }
+  .desc{ font-size:12.5px; color:var(--ink-soft); margin:0; line-height:1.5; }
+
+  /* stage banner */
+  .stage-banner{ background:var(--card); border-radius:14px; padding:16px; margin-bottom:16px; box-shadow:var(--shadow); }
+  .stage-name{ font-weight:700; font-size:14.5px; margin-bottom:8px; }
+  .progress-line{ height:7px; background:var(--line); border-radius:4px; overflow:hidden; }
+  .progress-line > div{ height:100%; background:var(--tape-teal); border-radius:4px; transition:width .25s ease; }
+  .progress-label{ font-size:11px; color:var(--ink-soft); text-align:right; margin-top:4px; }
+
+  /* tasks / checklist */
+  .task{ display:flex; align-items:center; gap:10px; padding:8px 2px; border-bottom:1px dashed var(--line); font-size:14px; }
+  .task:last-of-type{ border-bottom:none; }
+  .task input[type=checkbox]{
+    appearance:none; width:19px; height:19px; border-radius:6px; border:2px solid var(--ink-soft);
+    flex-shrink:0; cursor:pointer; display:grid; place-content:center;
+  }
+  .task input[type=checkbox]:checked{ background:var(--tape-teal); border-color:var(--tape-teal); }
+  .task input[type=checkbox]:checked::after{ content:"\2713"; color:white; font-size:12px; font-weight:700; }
+  .task span{ flex:1; }
+  .task.done span{ color:var(--ink-soft); text-decoration:line-through; opacity:.7; }
+  .del{ cursor:pointer; color:var(--tape-coral); font-size:15px; padding:0 4px; }
+  .empty-hint{ font-size:12px; color:var(--ink-soft); font-style:italic; padding:6px 0; }
+
+  .add-row{ display:flex; gap:6px; margin-top:10px; }
+  .add-row input{ flex:1; border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-family:inherit; font-size:13px; background:#FBFAF5; }
+  .add-row button, .mini-btn{
+    border:none; border-radius:8px; padding:8px 12px; background:var(--ink); color:white;
+    font-size:12.5px; cursor:pointer; white-space:nowrap; font-family:inherit;
+  }
+
+  /* knowledge point rows */
+  .kp-row{ background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:var(--shadow); }
+  .kp-head{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .kp-name{ font-weight:600; font-size:14.5px; flex:1; }
+  .kp-dots{ display:flex; gap:4px; }
+  .kp-dot{ width:8px;height:8px;border-radius:50%; background:var(--line); }
+  .kp-dot.on{ background:var(--tape-teal); }
+  .kp-btns{ display:flex; gap:6px; margin-top:10px; }
+  .kp-btn{ flex:1; border:1px solid var(--line); background:#FBFAF5; border-radius:10px; padding:7px 4px; font-size:12px; cursor:pointer; font-family:inherit; text-align:center; }
+  .kp-btn.done{ background:var(--tape-teal); color:white; border-color:var(--tape-teal); }
+  .kp-panel{ margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); font-size:12.5px; }
+  .kp-panel textarea, .kp-panel input{ width:100%; border:1px solid var(--line); border-radius:8px; padding:8px; font-family:inherit; font-size:12.5px; margin-top:6px; }
+
+  /* paste button row */
+  .paste-row{ display:flex; gap:6px; margin-top:8px; align-items:center; }
+  .paste-row input, .paste-row textarea{ flex:1; border:1px solid var(--line); border-radius:8px; padding:10px; font-family:inherit; font-size:13px; background:#FBFAF5; min-height:42px; }
+  .paste-btn{
+    border:none; border-radius:8px; padding:10px 10px; background:var(--tape-teal); color:white;
+    font-size:12px; cursor:pointer; font-family:inherit; white-space:nowrap; min-width:44px;
+    display:flex; align-items:center; justify-content:center; gap:4px;
+  }
+  .paste-btn:active{ transform:scale(0.95); }
+
+  /* video embed */
+  .video-embed{ margin-top:10px; border-radius:10px; overflow:hidden; background:#000; }
+  .video-embed iframe{ width:100%; aspect-ratio:16/9; border:none; }
+  .video-embed video{ width:100%; border-radius:10px; }
+  .video-link-row{ display:flex; gap:6px; margin-top:8px; align-items:center; }
+  .video-link-row a{ color:var(--tape-teal); font-size:12px; text-decoration:underline; }
+
+  /* audio speed */
+  .speed-row{ display:flex; gap:6px; }
+  .speed-btn{ border:1px solid var(--line); background:white; border-radius:20px; padding:3px 10px; font-size:11px; cursor:pointer; font-family:inherit; }
+  .speed-btn.active{ background:var(--ink); color:white; border-color:var(--ink); }
+
+  /* timer */
+  .timer-face{ text-align:center; margin:10px 0 6px; }
+  .timer-face .time{ font-size:42px; font-weight:700; letter-spacing:1px; }
+  .timer-btns{ display:flex; gap:8px; justify-content:center; margin-top:10px; }
+  .timer-btns button{ border:none; border-radius:24px; padding:9px 18px; font-size:13px; cursor:pointer; font-family:inherit; font-weight:600; }
+  .btn-start{ background:var(--tape-teal); color:white; }
+  .btn-reset{ background:var(--line); color:var(--ink); }
+  .streak-row{ display:flex; justify-content:space-between; margin-top:12px; font-size:12px; color:var(--ink-soft); border-top:1px dashed var(--line); padding-top:10px; }
+  .streak-row b{ color:var(--ink); font-size:15px; }
+
+  /* sentence cards */
+  .sent-card{ background:var(--card); border-radius:12px; padding:12px; margin-bottom:10px; box-shadow:var(--shadow); }
+  .sent-en{ font-size:14.5px; line-height:1.55; }
+  .sent-zh{ font-size:13px; color:var(--ink-soft); margin-top:6px; display:none; }
+  .sent-zh.show{ display:block; }
+  .sent-actions{ display:flex; gap:6px; margin-top:9px; flex-wrap:wrap; }
+  .sent-actions button{ border:1px solid var(--line); background:#FBFAF5; border-radius:16px; padding:4px 11px; font-size:11px; cursor:pointer; font-family:inherit; }
+  .word-chip{ display:inline-block; background:var(--tape-mustard); color:white; border-radius:10px; padding:2px 8px; font-size:11px; margin:4px 4px 0 0; }
+  .grammar-note{ background:#FBFAF5; border-left:3px solid var(--tape-lav); padding:6px 8px; font-size:12px; margin-top:6px; border-radius:0 8px 8px 0; }
+  .grammar-note textarea{ border:none; background:transparent; width:100%; padding:0; font-family:inherit; font-size:12px; resize:vertical; }
+  .blind-box textarea{ width:100%; margin-top:8px; border:1px solid var(--line); border-radius:8px; padding:8px; font-family:inherit; font-size:13px; }
+
+  ::-webkit-scrollbar{ width:6px; }
+  ::-webkit-scrollbar-thumb{ background:var(--line); border-radius:4px; }
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ---------------- storage helpers (localStorage + WeChat fallback) ---------------- */
+const STORAGE_PREFIX = 'study-desk-';
+async function sGet(key, fallback){
+  try {
+    const stored = localStorage.getItem(STORAGE_PREFIX + key);
+    if(stored !== null) return JSON.parse(stored);
+  } catch(e){}
+  try {
+    if(window.storage) {
+      const r = await window.storage.get(key, false);
+      return r ? JSON.parse(r.value) : fallback;
+    }
+  } catch(e){}
+  return fallback;
+}
+async function sSet(key, value){
+  try { localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value)); } catch(e){ console.error(e); }
+  try {
+    if(window.storage) await window.storage.set(key, JSON.stringify(value), false);
+  } catch(e){}
+}
+function esc(s){
+  s = s==null? '' : String(s);
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function generateId(){ return 'id'+Date.now()+Math.random().toString(36).slice(2,7); }
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+function stageFromPct(pct){
+  if(pct>=100) return {name:'\u{1F3C6} 全部掌握'};
+  if(pct>=67) return {name:'\u{1F525} 冲刺阶段'};
+  if(pct>=34) return {name:'\u{1F4AA} 巩固阶段'};
+  return {name:'\u{1F331} 入门阶段'};
+}
+function stageBannerHTML(label, pct){
+  return `<div class="stage-banner"><div class="stage-name">${stageFromPct(pct).name} \u00b7 ${label}</div>
+    <div class="progress-line"><div style="width:${pct}%"></div></div>
+    <div class="progress-label">${pct}%</div></div>`;
+}
+function topbar(title, backView){
+  return `<div class="topbar"><span class="back" onclick='navigate(${JSON.stringify(backView)})'>\u2192</span>
+    <span class="topbar-title">${title}</span><span style="width:22px;"></span></div>`;
+}
+
+/* ---------------- clipboard paste helper ---------------- */
+async function pasteFromClipboard(inputId){
+  const input = document.getElementById(inputId);
+  if(!input) return;
+  try {
+    const text = await navigator.clipboard.readText();
+    input.value = text;
+    input.focus();
+  } catch(e){
+    // Clipboard API failed (e.g. not permitted, or insecure context)
+    // Fallback: focus the input so user can manually long-press paste on mobile
+    input.focus();
+    input.setAttribute('placeholder', '请长按此处粘贴\u2026');
+    setTimeout(()=>{ input.setAttribute('placeholder', inputId.includes('video') ? '粘贴视频链接\u2026' : '粘贴音频链接\u2026'); }, 3000);
+  }
+}
+
+/* ---------------- smart video link parser ---------------- */
+function parseVideoUrl(url){
+  if(!url) return null;
+  // Bilibili
+  let m = url.match(/bilibili\.com\/video\/(BV[\w]+)/i);
+  if(m) return {type:'bilibili', embedUrl:`https://player.bilibili.com/player.html?bvid=${m[1]}&autoplay=0`, platform:'B站'};
+  m = url.match(/bilibili\.com\/video\/(av\d+)/i);
+  if(m) return {type:'bilibili', embedUrl:`https://player.bilibili.com/player.html?aid=${m[1]}&autoplay=0`, platform:'B站'};
+  // YouTube
+  m = url.match(/youtube\.com\/watch\?v=([\w-]+)/i);
+  if(m) return {type:'youtube', embedUrl:`https://www.youtube.com/embed/${m[1]}`, platform:'YouTube'};
+  m = url.match(/youtu\.be\/([\w-]+)/i);
+  if(m) return {type:'youtube', embedUrl:`https://www.youtube.com/embed/${m[1]}`, platform:'YouTube'};
+  // Direct video file (.mp4, .webm, .ogg, .m3u8)
+  if(url.match(/\.(mp4|webm|ogg|m3u8)(\?|$)/i)) return {type:'direct', url, platform:'直链'};
+  // Generic URL - open externally
+  return {type:'link', url, platform:'外部链接'};
+}
+function videoEmbedHTML(parsed){
+  if(!parsed) return '';
+  if(parsed.type==='bilibili' || parsed.type==='youtube'){
+    return `<div class="video-embed"><iframe src="${parsed.embedUrl}" allowfullscreen allow="autoplay; encrypted-media"></iframe></div>
+      <div class="video-link-row"><a href="${esc(parsed.url || '')}" target="_blank" rel="noopener">\u{1F517} 在${parsed.platform}打开原视频</a></div>`;
+  }
+  if(parsed.type==='direct'){
+    return `<div class="video-embed"><video src="${esc(parsed.url)}" controls preload="metadata"></video></div>`;
+  }
+  // link type
+  return `<div class="video-link-row"><a href="${esc(parsed.url)}" target="_blank" rel="noopener">\u{1F517} 打开视频链接 (${parsed.platform})</a></div>`;
+}
+
+/* ---------------- draft value preservation ---------------- */
+// Before each render, save any input values that the user is currently editing
+let draftValues = {};
+function saveDrafts(){
+  document.querySelectorAll('.kp-panel input, .kp-panel textarea, .add-row input, .paste-row input, .paste-row textarea, .card input, .card textarea').forEach(el=>{
+    if(el.id && el.value) draftValues[el.id] = el.value;
+  });
+}
+function restoreDrafts(){
+  Object.keys(draftValues).forEach(id=>{
+    const el = document.getElementById(id);
+    if(el && draftValues[id]) el.value = draftValues[id];
+  });
+  draftValues = {};
+}
+
+/* ---------------- global nav state ---------------- */
+let currentView = {type:'home'};
+let timerSeconds = 30*60, timerRunning = false, timerInterval = null;
+let kpOpenPanel = {};
+let sentUI = {};
+let articleEditing = {};
+let deferredInstallPrompt = null;
+
+function navigate(view){
+  if(timerInterval){ clearInterval(timerInterval); timerInterval=null; timerRunning=false; }
+  currentView = view;
+  render();
+}
+function goHome(){ navigate({type:'home'}); }
+
+/* ---------------- PWA install ---------------- */
+window.addEventListener('beforeinstallprompt', e=>{
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  render(); // show install banner
+});
+function dismissPwaBanner(){
+  deferredInstallPrompt = null;
+  render();
+}
+async function installPwa(){
+  if(!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  const result = await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  render();
+}
+
+/* ---------------- module meta & defaults ---------------- */
+function mkKP(name){ return {id:generateId(), name, videoUrl:'', videoDone:false, quizScore:'', quizDone:false, reviewNotes:'', reviewDone:false}; }
+
+const moduleMeta = {
+  shengli: {
+    icon:'\u{1F9EC}', title:'生理学', color:'#CFE8DA',
+    subtitle:'网课学习 + 题目练习', tag:'',
+    dailyTarget:'建议每天看 1 节网课 + 刷 10 道题，把挂科这门补回来。',
+    defaultData:()=>({
+      knowledgePoints:[mkKP('心血管生理'),mkKP('呼吸生理'),mkKP('消化系统生理'),mkKP('神经系统生理'),mkKP('内分泌生理')],
+      dailyChecklist:[{id:'1',text:'看完一节网课',done:false},{id:'2',text:'刷一套往年题',done:false}]
+    })
+  },
+  jisuanji: {
+    icon:'\u{1F4BB}', title:'计算机二级', color:'#CFE0F3',
+    subtitle:'小黑课堂刷题', tag:'小黑课堂',
+    dailyTarget:'跟着小黑课堂一天过一个模块，边看边上机练。',
+    defaultData:()=>({
+      knowledgePoints:[mkKP('打字与文件操作'),mkKP('Word 排版'),mkKP('Excel 公式与图表'),mkKP('PPT 制作'),mkKP('上机综合演练')],
+      dailyChecklist:[{id:'1',text:'看完一个模块视频',done:false},{id:'2',text:'上机练一套真题',done:false}]
+    })
+  },
+  kemu4: {
+    icon:'\u{1F697}', title:'科目四', color:'#F0E4C8',
+    subtitle:'每天提醒练习 30 分钟', tag:'每日30min',
+    dailyTarget:'每天雷打不动练 30 分钟，计时结束自动记一天。',
+    defaultData:()=>({
+      knowledgePoints:[mkKP('安全文明驾驶常识'),mkKP('灯光使用规则'),mkKP('紧急情况处置'),mkKP('违法行为记分规则')],
+      dailyChecklist:[]
+    })
+  },
+  github: {
+    icon:'\u{1F419}', title:'GitHub', color:'#F6E3C9',
+    subtitle:'从零开始，边学边用', tag:'学习应用',
+    dailyTarget:'别只看教程，每完成一步就去 GitHub 上真的点一下。',
+    defaultData:()=>({
+      knowledgePoints:[mkKP('注册账号 + 建第一个仓库'),mkKP('clone / commit / push'),mkKP('分支与合并'),mkKP('Fork 与 PR'),mkKP('.gitignore 与协作规范')],
+      dailyChecklist:[{id:'1',text:'今天在 GitHub 上真实操作一次',done:false}]
+    })
+  }
+};
+
+/* ---------------- home ---------------- */
+function homeCardHTML(id){
+  const m = moduleMeta[id];
+  return `<div class="home-card" style="background:${m.color};" onclick="navigate({type:'module',id:'${id}'})">
+    ${m.tag? `<span class="tag">${m.tag}</span>`:''}
+    <div class="icon-box">${m.icon}</div>
+    <h2>${m.title}</h2>
+    <p>${m.subtitle}</p>
+  </div>`;
+}
+async function renderHome(){
+  let html = '';
+  // PWA install banner
+  if(deferredInstallPrompt){
+    html += `<div class="pwa-banner">
+      <span>\u{1F4F1} 可以安装到手机桌面，像 APP 一样使用！</span>
+      <button onclick="installPwa()">安装 APP</button>
+      <span class="pwa-close" onclick="dismissPwaBanner()">\u2715</span>
+    </div>`;
+  }
+  html += `<div class="topbar home"><span class="topbar-title">\u{1F4CB} 学习工作台</span></div>`;
+  ['shengli','jisuanji','kemu4'].forEach(id=> html += homeCardHTML(id));
+  html += `<div class="home-card" style="background:#F6D9DD;" onclick="navigate({type:'module',id:'yingyu'})">
+    <span class="tag">尚雯婕法</span>
+    <div class="icon-box">\u{1F3A7}</div>
+    <h2>英语六级</h2>
+    <p>每日五篇 \u00b7 尚雯婕学习法</p>
+  </div>`;
+  html += `<div class="home-card" style="background:#DCD5EE;" onclick="navigate({type:'module',id:'ai'})">
+    <span class="tag">学习应用</span>
+    <div class="icon-box">\u{1F916}</div>
+    <h2>AI 资讯</h2>
+    <p>学习与应用前沿</p>
+  </div>`;
+  html += homeCardHTML('github');
+  return html;
+}
+
+/* ---------------- generic module (kp-based) ---------------- */
+async function renderModule(moduleId){
+  const meta = moduleMeta[moduleId];
+  const data = await sGet('v2-'+moduleId, meta.defaultData());
+  const total = data.knowledgePoints.length;
+  const mastered = data.knowledgePoints.filter(p=>p.videoDone && p.quizDone && p.reviewDone).length;
+  const pct = total? Math.round(mastered/total*100) : 0;
+
+  let html = topbar(`${meta.icon} ${meta.title}`, {type:'home'});
+  html += stageBannerHTML(`已掌握 ${mastered}/${total} 个知识点`, pct);
+
+  html += `<div class="card" style="margin-bottom:16px;"><div class="eyebrow">今日练习目标</div><p class="desc">${meta.dailyTarget}</p>`;
+  if(moduleId==='kemu4'){
+    const streak = await sGet('v2-kemu4-streak', {lastDate:'', streak:0, doneDates:[]});
+    html += kemu4TimerHTML(streak);
+  } else {
+    html += dailyChecklistHTML(moduleId, data.dailyChecklist);
+  }
+  html += `</div>`;
+
+  html += `<div class="eyebrow" style="margin:4px 4px 8px;">知识点</div>`;
+  data.knowledgePoints.forEach(p=>{ html += kpRowHTML(moduleId, p); });
+  html += `<div class="add-row"><input id="new-kp-${moduleId}" placeholder="添加新知识点\u2026" autocomplete="off"><button onclick="addKP('${moduleId}')">添加</button></div>`;
+
+  return html;
+}
+
+function kpRowHTML(moduleId, p){
+  const doneCount = [p.videoDone, p.quizDone, p.reviewDone].filter(Boolean).length;
+  const open = kpOpenPanel[moduleId+p.id];
+  let html = `<div class="kp-row">
+    <div class="kp-head">
+      <span class="kp-name">${esc(p.name)}</span>
+      <span class="kp-dots">${[0,1,2].map(i=>`<span class="kp-dot ${i<doneCount?'on':''}"></span>`).join('')}</span>
+      <span class="del" onclick="deleteKP('${moduleId}','${p.id}')">\u2715</span>
+    </div>
+    <div class="kp-btns">
+      <button class="kp-btn ${p.videoDone?'done':''}" onclick="toggleKPPanel('${moduleId}','${p.id}','video')">\u25B6 视频</button>
+      <button class="kp-btn ${p.quizDone?'done':''}" onclick="toggleKPPanel('${moduleId}','${p.id}','quiz')">\u270F 刷题</button>
+      <button class="kp-btn ${p.reviewDone?'done':''}" onclick="toggleKPPanel('${moduleId}','${p.id}','review')">\u{1F4DD} 复盘</button>
+    </div>`;
+  if(open==='video'){
+    const parsed = parseVideoUrl(p.videoUrl);
+    html += `<div class="kp-panel">
+      <div class="paste-row">
+        <textarea id="kp-video-${moduleId}-${p.id}" placeholder="粘贴视频链接\u2026（支持B站/YouTube/直链）" inputmode="url" autocomplete="off" rows="2">${esc(p.videoUrl)}</textarea>
+        <button class="paste-btn" onclick="pasteFromClipboard('kp-video-${moduleId}-${p.id}')">\u{1F4CB}</button>
+      </div>
+      ${parsed ? videoEmbedHTML(parsed) : ''}
+      <button class="mini-btn" style="margin-top:8px;" onclick="saveKP('${moduleId}','${p.id}','video')">保存并标记已看</button>
+    </div>`;
+  } else if(open==='quiz'){
+    html += `<div class="kp-panel">
+      <input id="kp-quiz-${moduleId}-${p.id}" placeholder="记录本次刷题情况，如 12/15" value="${esc(p.quizScore)}" autocomplete="off">
+      <button class="mini-btn" style="margin-top:8px;" onclick="saveKP('${moduleId}','${p.id}','quiz')">保存并标记已刷</button>
+    </div>`;
+  } else if(open==='review'){
+    html += `<div class="kp-panel">
+      <textarea id="kp-review-${moduleId}-${p.id}" rows="3" placeholder="复盘：这个知识点哪里容易错？">${esc(p.reviewNotes)}</textarea>
+      <button class="mini-btn" style="margin-top:8px;" onclick="saveKP('${moduleId}','${p.id}','review')">保存并标记已复盘</button>
+    </div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+function toggleKPPanel(moduleId, id, panel){
+  const key = moduleId+id;
+  kpOpenPanel[key] = (kpOpenPanel[key]===panel) ? null : panel;
+  render();
+}
+async function saveKP(moduleId, id, type){
+  const meta = moduleMeta[moduleId];
+  const data = await sGet('v2-'+moduleId, meta.defaultData());
+  const p = data.knowledgePoints.find(k=>k.id===id);
+  if(!p) return;
+  if(type==='video'){ p.videoUrl = document.getElementById(`kp-video-${moduleId}-${id}`).value.trim(); p.videoDone = true; }
+  if(type==='quiz'){ p.quizScore = document.getElementById(`kp-quiz-${moduleId}-${id}`).value.trim(); p.quizDone = true; }
+  if(type==='review'){ p.reviewNotes = document.getElementById(`kp-review-${moduleId}-${id}`).value.trim(); p.reviewDone = true; }
+  await sSet('v2-'+moduleId, data);
+  render();
+}
+async function addKP(moduleId){
+  const input = document.getElementById('new-kp-'+moduleId);
+  const text = input.value.trim();
+  if(!text) return;
+  const meta = moduleMeta[moduleId];
+  const data = await sGet('v2-'+moduleId, meta.defaultData());
+  data.knowledgePoints.push(mkKP(text));
+  await sSet('v2-'+moduleId, data);
+  render();
+}
+async function deleteKP(moduleId, id){
+  const meta = moduleMeta[moduleId];
+  const data = await sGet('v2-'+moduleId, meta.defaultData());
+  data.knowledgePoints = data.knowledgePoints.filter(k=>k.id!==id);
+  await sSet('v2-'+moduleId, data);
+  render();
+}
+
+/* daily checklist (non-kemu4 modules) */
+function dailyChecklistHTML(moduleId, items){
+  const done = items.filter(i=>i.done).length;
+  const pct = items.length? Math.round(done/items.length*100) : 0;
+  let html = `<div class="progress-line" style="margin-top:10px;"><div style="width:${pct}%"></div></div>
+    <div class="progress-label">${done}/${items.length} 完成</div>`;
+  if(items.length===0){ html += `<div class="empty-hint">还没有今日任务。</div>`; }
+  items.forEach(it=>{
+    html += `<div class="task ${it.done?'done':''}">
+      <input type="checkbox" ${it.done?'checked':''} onchange="toggleDaily('${moduleId}','${it.id}')">
+      <span>${esc(it.text)}</span>
+      <span class="del" onclick="deleteDaily('${moduleId}','${it.id}')">\u2715</span>
+    </div>`;
+  });
+  html += `<div class="add-row"><input id="new-daily-${moduleId}" placeholder="添加今日任务\u2026" autocomplete="off"><button onclick="addDaily('${moduleId}')">添加</button></div>`;
+  return html;
+}
+async function toggleDaily(moduleId, id){
+  const meta = moduleMeta[moduleId];
+  const data = await sGet('v2-'+moduleId, meta.defaultData());
+  const it = data.dailyChecklist.find(i=>i.id===id);
+  if(it) it.done = !it.done;
+  await sSet('v2-'+moduleId, data);
+  render();
+}
+async function addDaily(moduleId){
+  const input = document.getElementById('new-daily-'+moduleId);
+  const text = input.value.trim();
+  if(!text) return;
+  const meta = moduleMeta[moduleId];
+  const data = await sGet('v2-'+moduleId, meta.defaultData());
+  data.dailyChecklist.push({id:generateId(), text, done:false});
+  await sSet('v2-'+moduleId, data);
+  render();
+}
+async function deleteDaily(moduleId, id){
+  const meta = moduleMeta[moduleId];
+  const data = await sGet('v2-'+moduleId, meta.defaultData());
+  data.dailyChecklist = data.dailyChecklist.filter(i=>i.id!==id);
+  await sSet('v2-'+moduleId, data);
+  render();
+}
+
+/* ---------------- 科目四 timer ---------------- */
+function formatTime(s){ const m=Math.floor(s/60).toString().padStart(2,'0'); const sec=(s%60).toString().padStart(2,'0'); return `${m}:${sec}`; }
+function kemu4TimerHTML(streak){
+  const doneToday = streak.doneDates.includes(todayStr());
+  return `<div class="timer-face">
+    <div class="time mono" id="timer-display">30:00</div>
+    <div class="timer-btns">
+      <button class="btn-start" id="timer-toggle" onclick="toggleTimer()">开始</button>
+      <button class="btn-reset" onclick="resetTimerUI()">重置</button>
+    </div></div>
+    <div class="streak-row"><span>今日：<b>${doneToday?'已完成 \u2713':'未完成'}</b></span><span>连续 <b>${streak.streak||0}</b> 天</span></div>`;
+}
+function initKemu4Timer(){ timerSeconds = 30*60; timerRunning = false; updateTimerDisplay(); }
+function updateTimerDisplay(){ const el=document.getElementById('timer-display'); if(el) el.textContent = formatTime(timerSeconds); }
+function toggleTimer(){
+  if(timerRunning){
+    clearInterval(timerInterval); timerRunning=false;
+    const btn=document.getElementById('timer-toggle'); if(btn) btn.textContent='继续';
+  } else {
+    timerRunning = true;
+    const btn=document.getElementById('timer-toggle'); if(btn) btn.textContent='暂停';
+    timerInterval = setInterval(()=>{
+      timerSeconds--; updateTimerDisplay();
+      if(timerSeconds<=0){ clearInterval(timerInterval); timerRunning=false; markKemu4Done(); }
+    },1000);
+  }
+}
+function resetTimerUI(){
+  clearInterval(timerInterval); timerRunning=false; timerSeconds=30*60; updateTimerDisplay();
+  const btn=document.getElementById('timer-toggle'); if(btn) btn.textContent='开始';
+}
+async function markKemu4Done(){
+  const data = await sGet('v2-kemu4-streak', {lastDate:'', streak:0, doneDates:[]});
+  const today = todayStr();
+  if(!data.doneDates.includes(today)){
+    data.doneDates.push(today);
+    const y = new Date(); y.setDate(y.getDate()-1);
+    const yesterday = y.toISOString().slice(0,10);
+    data.streak = (data.lastDate===yesterday) ? data.streak+1 : 1;
+    data.lastDate = today;
+  }
+  await sSet('v2-kemu4-streak', data);
+  render();
+}
+
+/* ---------------- English module ---------------- */
+function defaultArticles(){
+  return [1,2,3,4,5].map(n=>({id:'art'+n, title:'', source:'', audioUrl:'', read:false, sentences:[]}));
+}
+async function renderEnglishModule(){
+  const articles = await sGet('v2-yingyu-articles', defaultArticles());
+  const readCount = articles.filter(a=>a.read).length;
+  const pct = articles.length? Math.round(readCount/articles.length*100) : 0;
+  let html = topbar('\u{1F3A7} 英语六级', {type:'home'});
+  html += stageBannerHTML(`今日五篇 \u00b7 已读 ${readCount}/5`, pct);
+  html += `<div class="card" style="margin-bottom:16px;"><div class="eyebrow">尚雯婕学习法 \u00b7 每篇四步</div>
+    <p class="desc">精听 \u2192 跟读 \u2192 查生词/语法 \u2192 盲听默写，四步走完这篇才算读透。</p></div>`;
+  html += `<div class="eyebrow" style="margin:4px 4px 8px;">今日五篇</div>`;
+  articles.forEach((a, idx)=>{ html += articleRowHTML(a, idx); });
+  return html;
+}
+function articleRowHTML(a, idx){
+  return `<div class="kp-row" style="cursor:pointer;" onclick="navigate({type:'article', id:'${a.id}'})">
+    <div class="kp-head">
+      <span class="kp-name">${idx+1}. ${esc(a.title) || '（未命名，点击添加）'}</span>
+      ${a.source? `<span class="del" style="color:var(--ink-soft);cursor:default;font-size:11px;">${esc(a.source)}</span>`:''}
+    </div>
+    <p class="desc" style="margin-top:6px;">${a.sentences.length} 句 \u00b7 ${a.audioUrl? '含音频':'未添加音频'} ${a.read? ' \u00b7 已读 \u2713':''}</p>
+  </div>`;
+}
+async function renderArticleView(articleId){
+  const articles = await sGet('v2-yingyu-articles', defaultArticles());
+  const a = articles.find(x=>x.id===articleId);
+  if(!a) return topbar('文章', {type:'module', id:'yingyu'}) + '<div class="empty-hint">没找到这篇文章。</div>';
+  if(!(articleId in articleEditing)) articleEditing[articleId] = (a.sentences.length===0);
+  const editing = articleEditing[articleId];
+
+  let html = topbar(`\u{1F3A7} ${a.title || '未命名文章'}`, {type:'module', id:'yingyu'});
+
+  if(editing){
+    html += `<div class="card" style="margin-bottom:16px;">
+      <div class="eyebrow">编辑文章</div>
+      <input id="edit-title-${a.id}" placeholder="标题" value="${esc(a.title)}" style="margin-top:8px;" autocomplete="off">
+      <input id="edit-source-${a.id}" placeholder="来源，如 BBC / VOA" value="${esc(a.source)}" style="margin-top:8px;" autocomplete="off">
+      <div class="paste-row" style="margin-top:8px;">
+        <input id="edit-audio-${a.id}" placeholder="音频链接" value="${esc(a.audioUrl)}" inputmode="url" autocomplete="off">
+        <button class="paste-btn" onclick="pasteFromClipboard('edit-audio-${a.id}')">\u{1F4CB}</button>
+      </div>
+      <textarea id="edit-en-${a.id}" rows="6" placeholder="英文原文，每句一行" style="margin-top:8px;">${esc(a.sentences.map(s=>s.en).join('\n'))}</textarea>
+      <textarea id="edit-zh-${a.id}" rows="6" placeholder="中文译文，每句一行，和上面一一对应" style="margin-top:8px;">${esc(a.sentences.map(s=>s.zh).join('\n'))}</textarea>
+      <button class="mini-btn" style="margin-top:10px;" onclick="saveArticle('${a.id}')">保存文章</button>
+    </div>`;
+  } else {
+    if(a.audioUrl){
+      html += `<div class="card" style="margin-bottom:16px;">
+        <div class="eyebrow">${esc(a.source)||'音频'} \u00b7 可调速</div>
+        <audio id="art-audio" src="${a.audioUrl}" controls style="width:100%;"></audio>
+        <div class="speed-row" style="margin-top:8px;">
+          ${[0.75,1,1.25,1.5].map(r=>`<button class="speed-btn ${r===1?'active':''}" onclick="setArtSpeed(${r},this)">${r}x</button>`).join('')}
+        </div>
+      </div>`;
+    }
+    html += `<div style="display:flex; justify-content:flex-end; gap:8px; margin-bottom:12px;">
+      <button class="mini-btn" onclick="toggleEditArticle('${a.id}')">\u270E 编辑文章</button>
+      <button class="mini-btn" onclick="markArticleRead('${a.id}')">${a.read?'已读 \u2713':'标记已读'}</button>
+    </div>`;
+    if(a.sentences.length===0){
+      html += `<div class="empty-hint">这篇还没有内容，点"编辑文章"添加。</div>`;
+    }
+    a.sentences.forEach((s, idx)=>{ html += sentenceCardHTML(a.id, s, idx); });
+  }
+  return html;
+}
+function toggleEditArticle(id){ articleEditing[id] = !articleEditing[id]; render(); }
+async function saveArticle(id){
+  const articles = await sGet('v2-yingyu-articles', defaultArticles());
+  const a = articles.find(x=>x.id===id);
+  if(!a) return;
+  a.title = document.getElementById('edit-title-'+id).value.trim();
+  a.source = document.getElementById('edit-source-'+id).value.trim();
+  a.audioUrl = document.getElementById('edit-audio-'+id).value.trim();
+  const enLines = document.getElementById('edit-en-'+id).value.split('\n').map(x=>x.trim()).filter(Boolean);
+  const zhLines = document.getElementById('edit-zh-'+id).value.split('\n').map(x=>x.trim());
+  a.sentences = enLines.map((en,i)=>({en, zh: zhLines[i]||'', words:[], grammar:''}));
+  await sSet('v2-yingyu-articles', articles);
+  articleEditing[id] = false;
+  render();
+}
+async function markArticleRead(id){
+  const articles = await sGet('v2-yingyu-articles', defaultArticles());
+  const a = articles.find(x=>x.id===id);
+  if(a) a.read = !a.read;
+  await sSet('v2-yingyu-articles', articles);
+  render();
+}
+function setArtSpeed(rate, btn){
+  const audio = document.getElementById('art-audio');
+  if(audio) audio.playbackRate = rate;
+  btn.parentElement.querySelectorAll('.speed-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function sentenceCardHTML(articleId, s, idx){
+  const key = articleId+'-'+idx;
+  if(!sentUI[key]) sentUI[key] = {zh:false, words:false, grammar:false, blind:false, blindReveal:false};
+  const ui = sentUI[key];
+  let html = `<div class="sent-card">
+    <div class="sent-en">${ui.blind ? '\uFF3F\uFF3F\uFF3F\uFF3F\uFF3F\uFF3F\uFF3F\uFF3F\uFF3F\uFF3F\uFF3F &nbsp;(盲听中，先别看原文)' : esc(s.en)}</div>
+    <div class="sent-zh ${ui.zh?'show':''}">${esc(s.zh)}</div>
+    <div class="sent-actions">
+      <button onclick="toggleSentUI('${key}','zh')">${ui.zh?'隐藏译文':'译文'}</button>
+      <button onclick="toggleSentUI('${key}','words')">生词</button>
+      <button onclick="toggleSentUI('${key}','grammar')">语法</button>
+      <button onclick="toggleSentUI('${key}','blind')">${ui.blind?'退出盲听':'盲听默写'}</button>
+    </div>`;
+  if(ui.words){
+    html += `<div style="margin-top:8px;">
+      ${s.words.map((w,wi)=>`<span class="word-chip">${esc(w.w)}：${esc(w.m)} <span onclick="deleteWord('${articleId}',${idx},${wi})" style="cursor:pointer;">\u2715</span></span>`).join('')}
+      <div class="add-row" style="margin-top:6px;">
+        <input id="word-w-${key}" placeholder="生词" style="flex:0.4;" autocomplete="off">
+        <input id="word-m-${key}" placeholder="释义" style="flex:0.6;" autocomplete="off">
+        <button class="mini-btn" onclick="addWord('${articleId}',${idx})">加</button>
+      </div>
+    </div>`;
+  }
+  if(ui.grammar){
+    html += `<div class="grammar-note">
+      <textarea id="grammar-${key}" rows="2" placeholder="这句有什么语法点？">${esc(s.grammar)}</textarea>
+      <button class="mini-btn" style="margin-top:6px;" onclick="saveGrammar('${articleId}',${idx})">保存</button>
+    </div>`;
+  }
+  if(ui.blind){
+    html += `<div class="blind-box">
+      <textarea id="blind-${key}" rows="2" placeholder="听音频，凭记忆默写这句\u2026"></textarea>
+      <button class="mini-btn" style="margin-top:6px;" onclick="toggleBlindReveal('${key}')">对照原文</button>
+      ${ui.blindReveal? `<div class="sent-zh show" style="margin-top:6px;">原文：${esc(s.en)}</div>`:''}
+    </div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+function toggleSentUI(key, field){
+  if(!sentUI[key]) sentUI[key] = {zh:false, words:false, grammar:false, blind:false, blindReveal:false};
+  sentUI[key][field] = !sentUI[key][field];
+  render();
+}
+function toggleBlindReveal(key){ sentUI[key].blindReveal = !sentUI[key].blindReveal; render(); }
+async function addWord(articleId, idx){
+  const key = articleId+'-'+idx;
+  const w = document.getElementById('word-w-'+key).value.trim();
+  const m = document.getElementById('word-m-'+key).value.trim();
+  if(!w) return;
+  const articles = await sGet('v2-yingyu-articles', defaultArticles());
+  const a = articles.find(x=>x.id===articleId);
+  a.sentences[idx].words.push({w, m});
+  await sSet('v2-yingyu-articles', articles);
+  render();
+}
+async function deleteWord(articleId, idx, wi){
+  const articles = await sGet('v2-yingyu-articles', defaultArticles());
+  const a = articles.find(x=>x.id===articleId);
+  a.sentences[idx].words.splice(wi,1);
+  await sSet('v2-yingyu-articles', articles);
+  render();
+}
+async function saveGrammar(articleId, idx){
+  const key = articleId+'-'+idx;
+  const val = document.getElementById('grammar-'+key).value.trim();
+  const articles = await sGet('v2-yingyu-articles', defaultArticles());
+  const a = articles.find(x=>x.id===articleId);
+  a.sentences[idx].grammar = val;
+  await sSet('v2-yingyu-articles', articles);
+  render();
+}
+
+/* ---------------- AI log module ---------------- */
+async function renderAI(){
+  const items = await sGet('v2-ai-log', []);
+  let html = topbar('\u{1F916} AI 资讯', {type:'home'});
+  html += `<div class="card" style="margin-bottom:16px;">
+    <div class="eyebrow">每天一条，攒素材写小红书</div>
+    <div class="add-row"><input id="new-ai" placeholder="今天发现了什么\u2026" autocomplete="off"><button onclick="addAI()">记录</button></div>
+  </div>`;
+  if(items.length===0){ html += `<div class="empty-hint">还没有记录。</div>`; }
+  items.slice().reverse().forEach(it=>{
+    html += `<div class="task"><span>${esc(it.text)}</span>
+      <span class="mono" style="font-size:11px;color:var(--ink-soft);">${it.date}</span>
+      <span class="del" onclick="deleteAI('${it.id}')">\u2715</span></div>`;
+  });
+  return html;
+}
+async function addAI(){
+  const input = document.getElementById('new-ai');
+  const text = input.value.trim();
+  if(!text) return;
+  const items = await sGet('v2-ai-log', []);
+  items.push({id:generateId(), text, date: todayStr().slice(5)});
+  await sSet('v2-ai-log', items);
+  render();
+}
+async function deleteAI(id){
+  let items = await sGet('v2-ai-log', []);
+  items = items.filter(i=>i.id!==id);
+  await sSet('v2-ai-log', items);
+  render();
+}
+
+/* ---------------- main render dispatch ---------------- */
+async function render(){
+  saveDrafts(); // preserve user input before DOM rebuild
+  const app = document.getElementById('app');
+  let html = '';
+  if(currentView.type==='home'){ html = await renderHome(); }
+  else if(currentView.type==='module'){
+    if(currentView.id==='yingyu') html = await renderEnglishModule();
+    else if(currentView.id==='ai') html = await renderAI();
+    else html = await renderModule(currentView.id);
+  } else if(currentView.type==='article'){
+    html = await renderArticleView(currentView.id);
+  }
+  app.innerHTML = html;
+  restoreDrafts(); // restore user input after DOM rebuild
+  window.scrollTo(0,0);
+  if(currentView.type==='module' && currentView.id==='kemu4'){ initKemu4Timer(); }
+}
+
+/* ---------------- service worker registration ---------------- */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(err=> console.log('SW registration failed:', err));
+}
+
+render();
+</script>
+</body>
+</html>
